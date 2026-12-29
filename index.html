@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StillPhone" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>StillPhone</title>
+  <style>
+    :root {
+      --bg-void: #000000;
+      --ink-void: #DCE3E8;
+      --ink-muted: #6E7B84;
+      --ink-dim: #525E66;
+      --ink-subtle: #4A555C;
+      --ink-lock-msg: #8A97A0;
+      --bg-wall: #C5CDD2;
+      --ink-wall: #000000;
+      --hairline: #2B353C;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #DCE3E8;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .title-serif {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      display: block;
+      transform-origin: left center;
+    }
+
+    .cold-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .layer-ui {
+      position: relative;
+      z-index: 5;
+    }
+
+    .top-bar {
+      padding: 20px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    .center-stack {
+      flex: 1;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 32px;
+      text-align: left;
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hero-title {
+      font-size: clamp(38px, 11vw, 58px);
+      line-height: 0.92;
+      transform: scaleX(0.82) scaleY(1.42);
+    }
+
+    .body-statement {
+      font-size: clamp(19px, 5vw, 26px);
+      line-height: 1.15;
+      transform: scaleX(0.92) scaleY(1.2);
+    }
+
+    .bottom-bar {
+      padding: 18px 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      border-radius: 0;
+    }
+
+    /* Screen 01: Quiet B&W Dumbify-style Launcher */
+    #screen-launcher {
+      background: #000000;
+      color: #F2F2F2;
+    }
+
+    .launcher-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 32px;
+      gap: 20px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .launcher-item {
+      background: transparent;
+      border: none;
+      color: #F2F2F2;
+      text-align: left;
+      font-size: clamp(24px, 6.4vw, 30px);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      padding: 2px 0;
+      text-decoration: none;
+      display: block;
+    }
+
+    .launcher-item.dimmed {
+      color: rgba(242, 242, 242, 0.24);
+    }
+
+    .launcher-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 32px 26px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      font-size: 11px;
+      color: rgba(242, 242, 242, 0.42);
+    }
+
+    .launcher-footer button {
+      background: transparent;
+      border: none;
+      color: rgba(242, 242, 242, 0.42);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 6px 0;
+      letter-spacing: 0.04em;
+    }
+
+    .launcher-footer button:hover {
+      color: #F2F2F2;
+    }
+
+    /* Screen 02: Pure Black Void (5s) */
+    #screen-void {
+      background: var(--bg-void);
+      color: var(--ink-void);
+    }
+
+    .fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .shutter-top, .shutter-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background: #000000;
+      z-index: 3;
+      pointer-events: none;
+      height: 0vh;
+    }
+
+    .shutter-top {
+      top: 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .shutter-bottom {
+      bottom: 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    /* Screen 03: Bare Cold Bleached Wall (3.5s Hold) */
+    #screen-hold {
+      background: var(--bg-wall);
+      color: var(--ink-wall);
+    }
+
+    .vice-left, .vice-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: #000000;
+      z-index: 3;
+      pointer-events: none;
+      width: 0%;
+    }
+
+    .vice-left {
+      left: 0;
+      border-right: 1px solid var(--hairline);
+    }
+
+    .vice-right {
+      right: 0;
+      border-left: 1px solid var(--hairline);
+    }
+
+    /* Inverted 110ms title-card flash cuts (<= 1 Hz) */
+    .flash-cut {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .flash-cut.active {
+      display: flex;
+    }
+
+    .flash-cut-text {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-weight: 900;
+      font-size: clamp(34px, 10vw, 54px);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      transform: scaleX(0.84) scaleY(1.42);
+    }
+
+    .void-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-link-dim {
+      background: transparent;
+      border: none;
+      color: var(--ink-subtle);
+      font-size: 13px;
+      padding: 12px 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .btn-link-dim:disabled {
+      opacity: 0.45;
+      text-decoration: none;
+      cursor: default;
+    }
+
+    .btn-solid-light {
+      background: var(--ink-void);
+      color: #000000;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 14px 28px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .hold-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-hold-abort {
+      background: #000000;
+      color: var(--bg-wall);
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 15px 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .btn-hold-trigger {
+      background: transparent;
+      color: #000000;
+      border: 1px solid #000000;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 15px 12px;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+      letter-spacing: 0.02em;
+    }
+
+    /* Screen 04: Hard Block */
+    #screen-lock {
+      background: #000000;
+      color: var(--ink-void);
+    }
+
+    .lock-clock {
+      font-size: clamp(44px, 13vw, 66px);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: var(--ink-void);
+    }
+
+    .lock-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Settings Screen (minimalist, stark monochrome) */
+    #screen-settings {
+      background: #000000;
+      color: var(--ink-void);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .settings-wrap {
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .settings-title {
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-void);
+    }
+
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #181F24;
+    }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .field-label {
+      color: var(--ink-lock-msg);
+      font-size: 12px;
+    }
+
+    .field-input {
+      background: #090C0E;
+      border: 1px solid var(--hairline);
+      color: var(--ink-void);
+      padding: 8px 10px;
+      font-size: 13px;
+      width: 150px;
+    }
+
+    .field-input.small {
+      width: 78px;
+      text-align: right;
+    }
+
+    .field-textarea {
+      background: #090C0E;
+      border: 1px solid var(--hairline);
+      color: var(--ink-void);
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--hairline);
+      color: var(--ink-void);
+      padding: 10px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--ink-void);
+    }
+
+    .stats-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .note {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink-dim);
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: 1px solid var(--hairline);
+      color: var(--ink-muted);
+      padding: 6px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      min-width: 64px;
+    }
+
+    .toggle-btn.on {
+      background: var(--ink-void);
+      color: #000000;
+      border-color: var(--ink-void);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN 01: Quiet B&W Launcher (Dumbify-style, untouched by dread styling) -->
+  <section id="screen-launcher" class="screen" aria-label="Launcher">
+    <div class="top-bar cold-mono" style="color:rgba(242,242,242,0.36); font-size:12px;">
+      <span id="launcher-time">00:00</span>
+      <span id="launcher-stats">C:0 · F:0</span>
+    </div>
+    <div class="launcher-list">
+      <a class="launcher-item" href="tel:">Phone</a>
+      <a class="launcher-item" href="sms:">Messages</a>
+      <a class="launcher-item" href="mailto:">Mail</a>
+      <a class="launcher-item" href="calshow://">Calendar</a>
+      <a class="launcher-item" href="mobilenotes://">Notes</a>
+      <a class="launcher-item" href="maps://">Maps</a>
+      <button id="launcher-distract" class="launcher-item dimmed" type="button">Instagram</button>
+    </div>
+    <div class="launcher-footer cold-mono">
+      <button id="btn-open-void" type="button">Void</button>
+      <button id="btn-open-lock" type="button">Lock</button>
+      <button id="btn-open-settings" type="button">Settings</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 02: Pure Black Void (5s) -->
+  <section id="screen-void" class="screen" aria-label="5-second void">
+    <canvas id="canvas-void" class="fx-canvas"></canvas>
+    <div id="shutter-top" class="shutter-top"></div>
+    <div id="shutter-bottom" class="shutter-bottom"></div>
+
+    <div id="flash-void" class="flash-cut" style="background:#DCE3E8; color:#000000;">
+      <div id="flash-void-text" class="flash-cut-text">WAKING UP<br />AT 35.</div>
+    </div>
+
+    <div class="layer-ui top-bar cold-mono">
+      <span id="age-void" style="color:#6E7B84;">21.74382914</span>
+      <span id="cd-digits" style="color:#525E66;">5.0</span>
+    </div>
+
+    <div class="layer-ui center-stack">
+      <span class="title-serif hero-title" style="color:#DCE3E8;">DON'T<br />RUN AWAY.</span>
+      <span id="void-message" class="title-serif body-statement" style="color:#DCE3E8; opacity:0.92;">
+        You will wake up at 35 with nothing built, working for someone dumber than you who didn't scroll.
+      </span>
+    </div>
+
+    <div class="layer-ui bottom-bar">
+      <div class="void-actions">
+        <button id="btn-void-continue" class="btn-link-dim cold-mono" type="button" disabled>continue</button>
+        <button id="btn-void-close" class="btn-solid-light cold-mono" type="button">CLOSE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 03: Bare Cold Bleached Wall (3.5s Hold) -->
+  <section id="screen-hold" class="screen" aria-label="Hold to continue">
+    <div id="vice-left" class="vice-left"></div>
+    <div id="vice-right" class="vice-right"></div>
+
+    <div id="flash-hold" class="flash-cut" style="background:#000000; color:#C5CDD2;">
+      <div id="flash-hold-text" class="flash-cut-text">ZERO<br />SELF-CONTROL.</div>
+    </div>
+
+    <div class="layer-ui top-bar cold-mono" style="color:rgba(0,0,0,0.62);">
+      <span id="age-hold">21.74382914</span>
+      <span id="hold-rem">3.5s</span>
+    </div>
+
+    <div class="layer-ui center-stack">
+      <span id="hold-title" class="title-serif hero-title" style="color:#000000;">WHY ARE YOU<br />RUNNING AWAY?</span>
+      <span id="hold-msg" class="title-serif body-statement" style="color:#000000;">
+        AI is replacing average people right now. You are choosing the permanent underclass.
+      </span>
+    </div>
+
+    <div class="layer-ui bottom-bar">
+      <div class="hold-actions">
+        <button id="btn-hold-abort" class="btn-hold-abort cold-mono" type="button">CLOSE</button>
+        <button id="btn-hold-trigger" class="btn-hold-trigger cold-mono" type="button">Hold 3.5s to choose this</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 04: Hard Block (No Bypass) -->
+  <section id="screen-lock" class="screen" aria-label="Locked">
+    <div class="layer-ui top-bar cold-mono" style="color:#525E66;">
+      <span id="age-lock">21.74382914</span>
+      <span id="lock-reason" style="color:#4A555C;"></span>
+    </div>
+
+    <div class="layer-ui center-stack">
+      <span class="title-serif hero-title" style="color:#DCE3E8;">LOCKED</span>
+      <div id="lock-clock" class="cold-mono lock-clock">00:00:00</div>
+      <span class="title-serif body-statement" style="color:#8A97A0;">
+        Ten years from now you will either be free, or trapped in a life you hate.
+      </span>
+    </div>
+
+    <div class="layer-ui bottom-bar lock-footer">
+      <button id="btn-lock-exit" class="btn-link-dim cold-mono" type="button" style="text-decoration:none;">Exit</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen" aria-label="Settings">
+    <div class="settings-wrap cold-mono">
+      <div class="settings-header">
+        <span class="settings-title">Settings</span>
+        <button id="btn-settings-done" class="btn-outline cold-mono" type="button">DONE</button>
+      </div>
+
+      <div class="settings-group">
+        <div class="stats-line">
+          <span>Closed today</span>
+          <span id="stat-closed">0</span>
+        </div>
+        <div class="stats-line">
+          <span>Folded today</span>
+          <span id="stat-folded">0</span>
+        </div>
+        <div class="stats-line">
+          <span>Active hard block</span>
+          <span id="stat-lock">None</span>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="field-row">
+          <label class="field-label" for="input-birth">Birth date</label>
+          <input id="input-birth" class="field-input cold-mono" type="date" />
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="input-cd">Void countdown (s)</label>
+          <input id="input-cd" class="field-input small cold-mono" type="number" min="1" max="60" step="1" />
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="input-hold">Hold duration (s)</label>
+          <input id="input-hold" class="field-input small cold-mono" type="number" min="1" max="15" step="0.5" />
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="input-max-opens">Auto-lock after folds/day (0 = off)</label>
+          <input id="input-max-opens" class="field-input small cold-mono" type="number" min="0" max="99" step="1" />
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="input-auto-hours">Auto-lock duration (hours)</label>
+          <input id="input-auto-hours" class="field-input small cold-mono" type="number" min="0.5" max="72" step="0.5" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">Open directly to Void</span>
+          <button id="toggle-start-void" class="toggle-btn cold-mono" type="button">ON</button>
+        </div>
+        <div class="field-row">
+          <span class="field-label">1 Hz inverted flash cuts</span>
+          <button id="toggle-flash" class="toggle-btn cold-mono" type="button">ON</button>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Subtle cold grain</span>
+          <button id="toggle-grain" class="toggle-btn cold-mono" type="button">ON</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <span class="field-label">Start Hard Block now (no cancel button until expired)</span>
+        <div class="field-row">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input id="input-lock-hours" class="field-input small cold-mono" type="number" min="0" max="72" value="1" />
+            <span class="field-label">h</span>
+            <input id="input-lock-mins" class="field-input small cold-mono" type="number" min="0" max="59" value="0" />
+            <span class="field-label">m</span>
+          </div>
+          <button id="btn-start-lock" class="btn-outline cold-mono" type="button">LOCK NOW</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="field-row">
+          <label class="field-label" for="input-prompts">Interrogation prompts (one per line)</label>
+          <button id="btn-reset-prompts" class="btn-outline cold-mono" type="button" style="padding:5px 9px; font-size:11px;">RESET</button>
+        </div>
+        <textarea id="input-prompts" class="field-textarea cold-mono" spellcheck="false"></textarea>
+      </div>
+
+      <p class="note">
+        Standalone web app: all preferences, daily counts, and lock timers are stored locally in this browser.
+        On iOS, a web app cannot block other native apps or add Home Screen widgets; use the native StillPhone IPA for OS-level locking.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'stillphone_webapp_v1';
+      const YEAR_MS = 365.2425 * 86400 * 1000;
+
+      const DEFAULT_PROMPTS = [
+        "You will wake up at 35 with nothing built, working for someone dumber than you who didn't scroll.",
+        "AI is replacing average people right now. Every hour here makes you easier to discard.",
+        "Your future self is watching you trade freedom for cheap noise—and despising you for it.",
+        "You aren't resting. You are quietly choosing to stay broke, dependent, and ordinary.",
+        "If someone watched your last 30 days on a screen, would they believe you actually want to win?",
+        "What exact task are you so afraid of failing that you need this screen to numb you?",
+        "Take away the feed. Take away the scrolling. Who is actually left?",
+        "How many times have you told yourself 'tomorrow' this year? Count the wasted months.",
+        "Is it really boredom—or are you terrified of trying hard and finding out you're average?",
+        "You are training your brain to obey an algorithm built by people who never scroll it.",
+        "You only get to be young with no excuses once. And you are handing it away for free.",
+        "Stop calling it a habit. You know exactly what it costs you, and you are opening it anyway."
+      ];
+
+      const CUT_PHRASES = [
+        "WAKING UP<br/>AT 35.",
+        "REPLACEABLE.",
+        "WHO IS<br/>LEFT?",
+        "ZERO<br/>EXCUSES.",
+        "STILL<br/>CHOOSING?"
+      ];
+
+      const BASE_FOLD_MSG = "AI is replacing average people right now. You are choosing the permanent underclass.";
+      const HOLD_STAGES = [
+        ["Throwing away another hour.", "THROWING AWAY<br/>ANOTHER HOUR."],
+        ["Zero self-control.", "ZERO<br/>SELF-CONTROL."],
+        ["Staying replaceable.", "STAYING<br/>REPLACEABLE."],
+        ["You gave in.", "YOU<br/>GAVE IN."]
+      ];
+
+      function todayKey() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function defaultState() {
+        return {
+          birthDate: '2005-04-01',
+          countdownSec: 5,
+          holdSec: 3.5,
+          maxOpensPerDay: 0,
+          autoLockHours: 4,
+          startOnVoid: true,
+          flashCuts: true,
+          grain: true,
+          prompts: DEFAULT_PROMPTS.slice(),
+          promptIdx: 0,
+          statsDate: todayKey(),
+          closedToday: 0,
+          foldedToday: 0,
+          lockUntil: 0,
+          lockReason: ''
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const merged = Object.assign(defaultState(), parsed);
+          if (!Array.isArray(merged.prompts) || merged.prompts.length === 0) {
+            merged.prompts = DEFAULT_PROMPTS.slice();
+          }
+          if (merged.statsDate !== todayKey()) {
+            merged.statsDate = todayKey();
+            merged.closedToday = 0;
+            merged.foldedToday = 0;
+          }
+          return merged;
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      const state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Storage disabled or full
+        }
+      }
+
+      function rollDayIfNeeded() {
+        const tk = todayKey();
+        if (state.statsDate !== tk) {
+          state.statsDate = tk;
+          state.closedToday = 0;
+          state.foldedToday = 0;
+          saveState();
+        }
+      }
+
+      function isLocked() {
+        return state.lockUntil > Date.now();
+      }
+
+      function formatAge() {
+        const birthMs = Date.parse(state.birthDate + 'T00:00:00');
+        if (Number.isNaN(birthMs)) return '21.74382914';
+        const years = Math.max(0, (Date.now() - birthMs) / YEAR_MS);
+        return years.toFixed(8);
+      }
+
+      function formatHMS(ms) {
+        const total = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      // DOM refs
+      const screens = {
+        launcher: document.getElementById('screen-launcher'),
+        void: document.getElementById('screen-void'),
+        hold: document.getElementById('screen-hold'),
+        lock: document.getElementById('screen-lock'),
+        settings: document.getElementById('screen-settings')
+      };
+
+      const ageVoid = document.getElementById('age-void');
+      const ageHold = document.getElementById('age-hold');
+      const ageLock = document.getElementById('age-lock');
+      const launcherTime = document.getElementById('launcher-time');
+      const launcherStats = document.getElementById('launcher-stats');
+      const launcherDistract = document.getElementById('launcher-distract');
+
+      const cdDigits = document.getElementById('cd-digits');
+      const shutterTop = document.getElementById('shutter-top');
+      const shutterBottom = document.getElementById('shutter-bottom');
+      const voidMsg = document.getElementById('void-message');
+      const flashVoid = document.getElementById('flash-void');
+      const flashVoidText = document.getElementById('flash-void-text');
+      const btnVoidContinue = document.getElementById('btn-void-continue');
+      const btnVoidClose = document.getElementById('btn-void-close');
+
+      const viceLeft = document.getElementById('vice-left');
+      const viceRight = document.getElementById('vice-right');
+      const flashHold = document.getElementById('flash-hold');
+      const flashHoldText = document.getElementById('flash-hold-text');
+      const holdTitle = document.getElementById('hold-title');
+      const holdMsg = document.getElementById('hold-msg');
+      const holdRem = document.getElementById('hold-rem');
+      const btnHoldAbort = document.getElementById('btn-hold-abort');
+      const btnHoldTrigger = document.getElementById('btn-hold-trigger');
+
+      const lockClock = document.getElementById('lock-clock');
+      const lockReason = document.getElementById('lock-reason');
+      const btnLockExit = document.getElementById('btn-lock-exit');
+
+      // Live clocks
+      function updateClocks() {
+        const formattedAge = formatAge();
+        ageVoid.textContent = formattedAge;
+        ageHold.textContent = formattedAge;
+        ageLock.textContent = formattedAge;
+
+        const now = new Date();
+        launcherTime.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        launcherStats.textContent = 'C:' + state.closedToday + ' · F:' + state.foldedToday;
+
+        if (isLocked()) {
+          const rem = state.lockUntil - Date.now();
+          lockClock.textContent = formatHMS(rem);
+          lockReason.textContent = state.lockReason || '';
+          launcherDistract.textContent = 'Instagram · ' + formatHMS(rem);
+        } else {
+          if (state.lockUntil !== 0) {
+            state.lockUntil = 0;
+            state.lockReason = '';
+            saveState();
+          }
+          lockClock.textContent = '00:00:00';
+          lockReason.textContent = '';
+          launcherDistract.textContent = 'Instagram';
+        }
+      }
+      updateClocks();
+      setInterval(updateClocks, 100);
+
+      // Subtle monochrome grain canvas inside Screen 02 void
+      const canvasVoid = document.getElementById('canvas-void');
+      const ctxVoid = canvasVoid.getContext('2d');
+      function resizeCanvas() {
+        canvasVoid.width = Math.max(120, Math.floor(window.innerWidth / 3));
+        canvasVoid.height = Math.max(200, Math.floor(window.innerHeight / 3));
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      setInterval(() => {
+        if (!state.grain || !screens.void.classList.contains('active')) {
+          ctxVoid.clearRect(0, 0, canvasVoid.width, canvasVoid.height);
+          return;
+        }
+        const w = canvasVoid.width;
+        const h = canvasVoid.height;
+        const img = ctxVoid.createImageData(w, h);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (Math.random() < 0.22) {
+            const v = (Math.random() * 255) | 0;
+            d[i] = (v * 0.85) | 0;
+            d[i + 1] = (v * 0.92) | 0;
+            d[i + 2] = v;
+            d[i + 3] = 11;
+          }
+        }
+        ctxVoid.putImageData(img, 0, 0);
+      }, 140);
+
+      // Flash cut helper (<= 1 Hz, 110ms)
+      let flashTimeout = null;
+      function fireFlashCut(overlayEl, textEl, htmlPhrase) {
+        if (!state.flashCuts) return;
+        textEl.innerHTML = htmlPhrase;
+        overlayEl.classList.add('active');
+        if (flashTimeout) clearTimeout(flashTimeout);
+        flashTimeout = setTimeout(() => {
+          overlayEl.classList.remove('active');
+        }, 110);
+      }
+
+      // Timers
+      let cdTimer = null;
+      let holdTimer = null;
+
+      function stopVoidTimer() {
+        if (cdTimer) {
+          clearInterval(cdTimer);
+          cdTimer = null;
+        }
+        flashVoid.classList.remove('active');
+      }
+
+      function stopHoldTimer() {
+        if (holdTimer) {
+          clearInterval(holdTimer);
+          holdTimer = null;
+        }
+        flashHold.classList.remove('active');
+      }
+
+      function showScreen(name) {
+        stopVoidTimer();
+        stopHoldTimer();
+        Object.keys(screens).forEach((k) => {
+          screens[k].classList.toggle('active', k === name);
+        });
+        updateClocks();
+      }
+
+      function nextPrompt() {
+        const list = state.prompts.length ? state.prompts : DEFAULT_PROMPTS;
+        const text = list[state.promptIdx % list.length];
+        state.promptIdx = (state.promptIdx + 1) % list.length;
+        saveState();
+        return text;
+      }
+
+      // Start 5s Void flow
+      function openVoid() {
+        if (isLocked()) {
+          showScreen('lock');
+          return;
+        }
+        showScreen('void');
+        voidMsg.textContent = nextPrompt();
+
+        const durationMs = Math.max(1000, state.countdownSec * 1000);
+        let remaining = durationMs;
+        let lastWhole = Math.ceil(durationMs / 1000) + 1;
+
+        shutterTop.style.height = '0vh';
+        shutterBottom.style.height = '0vh';
+        btnVoidContinue.disabled = true;
+        btnVoidContinue.textContent = 'continue (' + (remaining / 1000).toFixed(1) + 's)';
+
+        const tick = () => {
+          const pct = 1 - remaining / durationMs;
+          const whole = Math.ceil(remaining / 1000);
+          cdDigits.textContent = (remaining / 1000).toFixed(1);
+          const vh = (pct * 22).toFixed(2) + 'vh';
+          shutterTop.style.height = vh;
+          shutterBottom.style.height = vh;
+
+          if (remaining > 0) {
+            btnVoidContinue.textContent = 'continue (' + (remaining / 1000).toFixed(1) + 's)';
+          }
+
+          if (whole < lastWhole && whole >= 1 && whole <= 5) {
+            lastWhole = whole;
+            fireFlashCut(flashVoid, flashVoidText, CUT_PHRASES[5 - whole]);
+          }
+        };
+
+        tick();
+        cdTimer = setInterval(() => {
+          remaining = Math.max(0, remaining - 50);
+          tick();
+          if (remaining === 0) {
+            stopVoidTimer();
+            cdDigits.textContent = '0.0';
+            btnVoidContinue.disabled = false;
+            btnVoidContinue.textContent = 'continue';
+          }
+        }, 50);
+      }
+
+      // Hold 3.5s screen
+      function holdLabel() {
+        const s = Number(state.holdSec);
+        return 'Hold ' + (Number.isInteger(s) ? s : s.toFixed(1)) + 's to choose this';
+      }
+
+      function resetHoldVisuals(btnText) {
+        stopHoldTimer();
+        viceLeft.style.width = '0%';
+        viceRight.style.width = '0%';
+        holdTitle.style.color = '#000000';
+        holdMsg.textContent = BASE_FOLD_MSG;
+        holdMsg.style.color = '#000000';
+        ageHold.style.color = 'rgba(0,0,0,0.62)';
+        holdRem.textContent = Number(state.holdSec).toFixed(1) + 's';
+        holdRem.style.color = 'rgba(0,0,0,0.62)';
+        btnHoldTrigger.style.color = '#000000';
+        btnHoldTrigger.style.borderColor = '#000000';
+        btnHoldTrigger.textContent = btnText || holdLabel();
+        btnHoldAbort.style.background = '#000000';
+        btnHoldAbort.style.color = '#C5CDD2';
+      }
+
+      function openHold() {
+        if (isLocked()) {
+          showScreen('lock');
+          return;
+        }
+        showScreen('hold');
+        resetHoldVisuals();
+      }
+
+      let holdMs = 0;
+      let lastStage = -1;
+
+      function startHold(e) {
+        if (e) e.preventDefault();
+        if (holdTimer) return;
+        const durationMs = Math.max(1000, state.holdSec * 1000);
+        holdMs = 0;
+        lastStage = -1;
+
+        holdTimer = setInterval(() => {
+          holdMs += 50;
+          const pct = Math.min(1, holdMs / durationMs);
+          const slabPct = (pct * 50.5).toFixed(1) + '%';
+          viceLeft.style.width = slabPct;
+          viceRight.style.width = slabPct;
+
+          const stage = Math.min(3, Math.floor((pct * 3.99)));
+          if (stage > lastStage) {
+            lastStage = stage;
+            fireFlashCut(flashHold, flashHoldText, HOLD_STAGES[stage][1]);
+          }
+
+          const isDark = pct > 0.52;
+          holdTitle.style.color = isDark ? '#C5CDD2' : '#000000';
+          holdMsg.textContent = HOLD_STAGES[stage][0];
+          holdMsg.style.color = isDark ? '#C5CDD2' : '#000000';
+          ageHold.style.color = isDark ? '#6E7B84' : 'rgba(0,0,0,0.62)';
+          const remSec = ((durationMs - holdMs) / 1000).toFixed(1) + 's';
+          holdRem.textContent = remSec;
+          holdRem.style.color = isDark ? '#6E7B84' : 'rgba(0,0,0,0.62)';
+          btnHoldTrigger.style.color = isDark ? '#8A97A0' : '#000000';
+          btnHoldTrigger.style.borderColor = isDark ? '#2B353C' : '#000000';
+          btnHoldTrigger.textContent = remSec;
+          btnHoldAbort.style.background = isDark ? '#C5CDD2' : '#000000';
+          btnHoldAbort.style.color = isDark ? '#000000' : '#C5CDD2';
+
+          if (holdMs >= durationMs) {
+            stopHoldTimer();
+            rollDayIfNeeded();
+            state.foldedToday += 1;
+            holdMsg.textContent = 'You gave in.';
+            btnHoldTrigger.textContent = 'Logged.';
+
+            if (state.maxOpensPerDay > 0 && state.foldedToday >= state.maxOpensPerDay) {
+              const lockMs = Math.max(1, state.autoLockHours * 3600 * 1000);
+              state.lockUntil = Date.now() + lockMs;
+              state.lockReason = 'LIMIT ' + state.foldedToday + '/' + state.maxOpensPerDay;
+              saveState();
+              setTimeout(() => showScreen('lock'), 700);
+            } else {
+              saveState();
+              setTimeout(() => showScreen('launcher'), 900);
+            }
+          }
+        }, 50);
+      }
+
+      function cancelHold() {
+        if (holdTimer) {
+          resetHoldVisuals();
+        }
+      }
+
+      btnHoldTrigger.addEventListener('pointerdown', startHold);
+      window.addEventListener('pointerup', cancelHold);
+      window.addEventListener('pointercancel', cancelHold);
+      btnHoldTrigger.addEventListener('pointerleave', cancelHold);
+      btnHoldTrigger.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Void & Hold buttons
+      btnVoidContinue.addEventListener('click', () => {
+        if (!btnVoidContinue.disabled) openHold();
+      });
+
+      btnVoidClose.addEventListener('click', () => {
+        rollDayIfNeeded();
+        state.closedToday += 1;
+        saveState();
+        showScreen('launcher');
+      });
+
+      btnHoldAbort.addEventListener('click', () => {
+        rollDayIfNeeded();
+        state.closedToday += 1;
+        saveState();
+        showScreen('launcher');
+      });
+
+      btnLockExit.addEventListener('click', () => showScreen('launcher'));
+
+      // Launcher buttons
+      launcherDistract.addEventListener('click', () => {
+        if (isLocked()) showScreen('lock');
+        else openVoid();
+      });
+      document.getElementById('btn-open-void').addEventListener('click', openVoid);
+      document.getElementById('btn-open-lock').addEventListener('click', () => {
+        if (isLocked()) showScreen('lock');
+        else openSettings();
+      });
+      document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+
+      // Settings wiring
+      const inputBirth = document.getElementById('input-birth');
+      const inputCd = document.getElementById('input-cd');
+      const inputHold = document.getElementById('input-hold');
+      const inputMaxOpens = document.getElementById('input-max-opens');
+      const inputAutoHours = document.getElementById('input-auto-hours');
+      const toggleStartVoid = document.getElementById('toggle-start-void');
+      const toggleFlash = document.getElementById('toggle-flash');
+      const toggleGrain = document.getElementById('toggle-grain');
+      const inputLockHours = document.getElementById('input-lock-hours');
+      const inputLockMins = document.getElementById('input-lock-mins');
+      const inputPrompts = document.getElementById('input-prompts');
+      const statClosed = document.getElementById('stat-closed');
+      const statFolded = document.getElementById('stat-folded');
+      const statLock = document.getElementById('stat-lock');
+
+      function setToggle(btn, val) {
+        btn.classList.toggle('on', Boolean(val));
+        btn.textContent = val ? 'ON' : 'OFF';
+      }
+
+      function openSettings() {
+        rollDayIfNeeded();
+        inputBirth.value = state.birthDate;
+        inputCd.value = state.countdownSec;
+        inputHold.value = state.holdSec;
+        inputMaxOpens.value = state.maxOpensPerDay;
+        inputAutoHours.value = state.autoLockHours;
+        setToggle(toggleStartVoid, state.startOnVoid);
+        setToggle(toggleFlash, state.flashCuts);
+        setToggle(toggleGrain, state.grain);
+        inputPrompts.value = state.prompts.join('\n');
+        statClosed.textContent = state.closedToday;
+        statFolded.textContent = state.foldedToday;
+        statLock.textContent = isLocked() ? formatHMS(state.lockUntil - Date.now()) : 'None';
+        showScreen('settings');
+      }
+
+      toggleStartVoid.addEventListener('click', () => {
+        state.startOnVoid = !state.startOnVoid;
+        setToggle(toggleStartVoid, state.startOnVoid);
+        saveState();
+      });
+      toggleFlash.addEventListener('click', () => {
+        state.flashCuts = !state.flashCuts;
+        setToggle(toggleFlash, state.flashCuts);
+        saveState();
+      });
+      toggleGrain.addEventListener('click', () => {
+        state.grain = !state.grain;
+        setToggle(toggleGrain, state.grain);
+        saveState();
+      });
+
+      document.getElementById('btn-reset-prompts').addEventListener('click', () => {
+        inputPrompts.value = DEFAULT_PROMPTS.join('\n');
+      });
+
+      document.getElementById('btn-start-lock').addEventListener('click', () => {
+        const h = Math.max(0, Number(inputLockHours.value) || 0);
+        const m = Math.max(0, Number(inputLockMins.value) || 0);
+        const totalMs = (h * 3600 + m * 60) * 1000;
+        if (totalMs <= 0) return;
+        const target = Date.now() + totalMs;
+        if (target > state.lockUntil) {
+          state.lockUntil = target;
+          state.lockReason = 'HARD BLOCK';
+          saveState();
+        }
+        showScreen('lock');
+      });
+
+      document.getElementById('btn-settings-done').addEventListener('click', () => {
+        if (inputBirth.value) state.birthDate = inputBirth.value;
+        state.countdownSec = Math.min(60, Math.max(1, Number(inputCd.value) || 5));
+        state.holdSec = Math.min(15, Math.max(1, Number(inputHold.value) || 3.5));
+        state.maxOpensPerDay = Math.min(99, Math.max(0, Math.floor(Number(inputMaxOpens.value) || 0)));
+        state.autoLockHours = Math.min(72, Math.max(0.5, Number(inputAutoHours.value) || 4));
+        const lines = inputPrompts.value.split('\n').map((s) => s.trim()).filter(Boolean);
+        state.prompts = lines.length ? lines : DEFAULT_PROMPTS.slice();
+        state.promptIdx = state.promptIdx % state.prompts.length;
+        saveState();
+        if (isLocked()) showScreen('lock');
+        else showScreen('launcher');
+      });
+
+      // Initial route
+      if (isLocked()) {
+        showScreen('lock');
+      } else if (state.startOnVoid) {
+        openVoid();
+      } else {
+        showScreen('launcher');
+      }
+    })();
+  </script>
+</body>
+</html>
