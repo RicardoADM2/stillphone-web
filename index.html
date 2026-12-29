@@ -138,11 +138,13 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 0 32px;
+      padding: 12px 32px;
       gap: 20px;
       max-width: 520px;
       width: 100%;
       margin: 0 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .launcher-item {
@@ -487,6 +489,87 @@
       border-color: var(--ink-void);
       font-weight: 700;
     }
+
+    .app-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #12181C;
+    }
+
+    .app-row-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .app-row-name {
+      font-size: 13px;
+      color: var(--ink-void);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .app-row-url {
+      font-size: 10px;
+      color: var(--ink-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .app-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 4px 7px;
+      font-size: 11px;
+      background: transparent;
+      border: 1px solid var(--hairline);
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .mini-btn.on {
+      background: var(--ink-void);
+      color: #000000;
+      border-color: var(--ink-void);
+      font-weight: 700;
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .field-select {
+      background: #090C0E;
+      border: 1px solid var(--hairline);
+      color: var(--ink-void);
+      padding: 8px 10px;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    .add-app-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .add-app-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
   </style>
 </head>
 <body>
@@ -497,15 +580,7 @@
       <span id="launcher-time">00:00</span>
       <span id="launcher-stats">C:0 · F:0</span>
     </div>
-    <div class="launcher-list">
-      <a class="launcher-item" href="tel:">Phone</a>
-      <a class="launcher-item" href="sms:">Messages</a>
-      <a class="launcher-item" href="mailto:">Mail</a>
-      <a class="launcher-item" href="calshow://">Calendar</a>
-      <a class="launcher-item" href="mobilenotes://">Notes</a>
-      <a class="launcher-item" href="maps://">Maps</a>
-      <button id="launcher-distract" class="launcher-item dimmed" type="button">Instagram</button>
-    </div>
+    <div id="launcher-list" class="launcher-list"></div>
     <div class="launcher-footer cold-mono">
       <button id="btn-open-void" type="button">Void</button>
       <button id="btn-open-lock" type="button">Lock</button>
@@ -617,6 +692,31 @@
 
       <div class="settings-group">
         <div class="field-row">
+          <span class="field-label">Launcher apps</span>
+          <button id="btn-reset-apps" class="btn-outline cold-mono" type="button" style="padding:5px 9px; font-size:11px;">RESET</button>
+        </div>
+        <div id="settings-app-list"></div>
+        <div class="add-app-grid">
+          <select id="select-app-preset" class="field-select cold-mono">
+            <option value="">Add from preset...</option>
+          </select>
+          <input id="input-app-name" class="field-input cold-mono" style="width:100%;" placeholder="App name (e.g. WhatsApp)" />
+          <input id="input-app-url" class="field-input cold-mono" style="width:100%;" placeholder="URL scheme (e.g. whatsapp://)" />
+          <div class="add-app-row" style="justify-content:space-between;">
+            <span class="field-label">Guard with 5s Void</span>
+            <div class="add-app-row">
+              <button id="toggle-new-guarded" class="toggle-btn cold-mono" type="button">OFF</button>
+              <button id="btn-add-app" class="btn-outline cold-mono" type="button">ADD</button>
+            </div>
+          </div>
+          <p class="note">
+            Tip: for an app without a URL scheme, create a 1-step Apple Shortcut ("Open App") and use shortcuts://run-shortcut?name=YourShortcut
+          </p>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="field-row">
           <label class="field-label" for="input-birth">Birth date</label>
           <input id="input-birth" class="field-input cold-mono" type="date" />
         </div>
@@ -719,6 +819,56 @@
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       }
 
+      const DEFAULT_APPS = [
+        { name: 'Phone', url: 'tel:', guarded: false },
+        { name: 'Messages', url: 'sms:', guarded: false },
+        { name: 'WhatsApp', url: 'whatsapp://', guarded: false },
+        { name: 'Mail', url: 'mailto:', guarded: false },
+        { name: 'Calendar', url: 'calshow://', guarded: false },
+        { name: 'Notes', url: 'mobilenotes://', guarded: false },
+        { name: 'Maps', url: 'maps://', guarded: false },
+        { name: 'Instagram', url: 'instagram://', guarded: true }
+      ];
+
+      const APP_PRESETS = [
+        { name: 'WhatsApp', url: 'whatsapp://', guarded: false },
+        { name: 'Phone', url: 'tel:', guarded: false },
+        { name: 'Messages', url: 'sms:', guarded: false },
+        { name: 'Mail', url: 'mailto:', guarded: false },
+        { name: 'Gmail', url: 'googlegmail://', guarded: false },
+        { name: 'Calendar', url: 'calshow://', guarded: false },
+        { name: 'Notes', url: 'mobilenotes://', guarded: false },
+        { name: 'Maps', url: 'maps://', guarded: false },
+        { name: 'Google Maps', url: 'comgooglemaps://', guarded: false },
+        { name: 'Spotify', url: 'spotify://', guarded: false },
+        { name: 'Photos', url: 'photos-redirect://', guarded: false },
+        { name: 'Music', url: 'music://', guarded: false },
+        { name: 'Clock', url: 'clock-alarm://', guarded: false },
+        { name: 'Shortcuts', url: 'shortcuts://', guarded: false },
+        { name: 'Notion', url: 'notion://', guarded: false },
+        { name: 'Telegram', url: 'tg://', guarded: false },
+        { name: 'Instagram', url: 'instagram://', guarded: true },
+        { name: 'YouTube', url: 'youtube://', guarded: true },
+        { name: 'TikTok', url: 'snssdk1233://', guarded: true },
+        { name: 'X / Twitter', url: 'twitter://', guarded: true },
+        { name: 'Reddit', url: 'reddit://', guarded: true }
+      ];
+
+      function isSafeUrl(url) {
+        if (typeof url !== 'string') return false;
+        const trimmed = url.trim();
+        if (!trimmed) return false;
+        const lower = trimmed.toLowerCase();
+        if (lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) {
+          return false;
+        }
+        return /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+      }
+
+      function cloneDefaultApps() {
+        return DEFAULT_APPS.map((a) => ({ name: a.name, url: a.url, guarded: Boolean(a.guarded) }));
+      }
+
       function defaultState() {
         return {
           birthDate: '2005-04-01',
@@ -729,6 +879,7 @@
           startOnVoid: true,
           flashCuts: true,
           grain: true,
+          apps: cloneDefaultApps(),
           prompts: DEFAULT_PROMPTS.slice(),
           promptIdx: 0,
           statsDate: todayKey(),
@@ -747,6 +898,14 @@
           const merged = Object.assign(defaultState(), parsed);
           if (!Array.isArray(merged.prompts) || merged.prompts.length === 0) {
             merged.prompts = DEFAULT_PROMPTS.slice();
+          }
+          if (!Array.isArray(merged.apps) || merged.apps.length === 0) {
+            merged.apps = cloneDefaultApps();
+          } else {
+            merged.apps = merged.apps
+              .filter((a) => a && typeof a.name === 'string' && a.name.trim() && isSafeUrl(a.url))
+              .map((a) => ({ name: a.name.trim(), url: a.url.trim(), guarded: Boolean(a.guarded) }));
+            if (merged.apps.length === 0) merged.apps = cloneDefaultApps();
           }
           if (merged.statsDate !== todayKey()) {
             merged.statsDate = todayKey();
@@ -812,7 +971,8 @@
       const ageLock = document.getElementById('age-lock');
       const launcherTime = document.getElementById('launcher-time');
       const launcherStats = document.getElementById('launcher-stats');
-      const launcherDistract = document.getElementById('launcher-distract');
+      const launcherListEl = document.getElementById('launcher-list');
+      let pendingApp = null;
 
       const cdDigits = document.getElementById('cd-digits');
       const shutterTop = document.getElementById('shutter-top');
@@ -848,11 +1008,16 @@
         launcherTime.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         launcherStats.textContent = 'C:' + state.closedToday + ' · F:' + state.foldedToday;
 
+        const guardedBtns = launcherListEl.querySelectorAll('[data-guarded-idx]');
         if (isLocked()) {
           const rem = state.lockUntil - Date.now();
-          lockClock.textContent = formatHMS(rem);
+          const hms = formatHMS(rem);
+          lockClock.textContent = hms;
           lockReason.textContent = state.lockReason || '';
-          launcherDistract.textContent = 'Instagram · ' + formatHMS(rem);
+          guardedBtns.forEach((btn) => {
+            const app = state.apps[Number(btn.dataset.guardedIdx)];
+            if (app) btn.textContent = app.name + ' · ' + hms;
+          });
         } else {
           if (state.lockUntil !== 0) {
             state.lockUntil = 0;
@@ -861,7 +1026,10 @@
           }
           lockClock.textContent = '00:00:00';
           lockReason.textContent = '';
-          launcherDistract.textContent = 'Instagram';
+          guardedBtns.forEach((btn) => {
+            const app = state.apps[Number(btn.dataset.guardedIdx)];
+            if (app) btn.textContent = app.name;
+          });
         }
       }
       updateClocks();
@@ -947,12 +1115,39 @@
         return text;
       }
 
+      function renderLauncher() {
+        launcherListEl.textContent = '';
+        state.apps.forEach((app, idx) => {
+          if (!isSafeUrl(app.url)) return;
+          if (!app.guarded) {
+            const a = document.createElement('a');
+            a.className = 'launcher-item';
+            a.href = app.url;
+            a.textContent = app.name;
+            launcherListEl.appendChild(a);
+          } else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'launcher-item dimmed';
+            btn.dataset.guardedIdx = String(idx);
+            btn.textContent = isLocked() ? app.name + ' · ' + formatHMS(state.lockUntil - Date.now()) : app.name;
+            btn.addEventListener('click', () => {
+              if (isLocked()) showScreen('lock');
+              else openVoid(app);
+            });
+            launcherListEl.appendChild(btn);
+          }
+        });
+      }
+
       // Start 5s Void flow
-      function openVoid() {
+      function openVoid(targetApp) {
         if (isLocked()) {
+          pendingApp = null;
           showScreen('lock');
           return;
         }
+        pendingApp = targetApp || null;
         showScreen('void');
         voidMsg.textContent = nextPrompt();
 
@@ -1072,6 +1267,8 @@
             holdMsg.textContent = 'You gave in.';
             btnHoldTrigger.textContent = 'Logged.';
 
+            const targetUrl = pendingApp && isSafeUrl(pendingApp.url) ? pendingApp.url : null;
+            pendingApp = null;
             if (state.maxOpensPerDay > 0 && state.foldedToday >= state.maxOpensPerDay) {
               const lockMs = Math.max(1, state.autoLockHours * 3600 * 1000);
               state.lockUntil = Date.now() + lockMs;
@@ -1080,7 +1277,10 @@
               setTimeout(() => showScreen('lock'), 700);
             } else {
               saveState();
-              setTimeout(() => showScreen('launcher'), 900);
+              setTimeout(() => {
+                showScreen('launcher');
+                if (targetUrl) window.location.href = targetUrl;
+              }, 700);
             }
           }
         }, 50);
@@ -1104,6 +1304,7 @@
       });
 
       btnVoidClose.addEventListener('click', () => {
+        pendingApp = null;
         rollDayIfNeeded();
         state.closedToday += 1;
         saveState();
@@ -1111,6 +1312,7 @@
       });
 
       btnHoldAbort.addEventListener('click', () => {
+        pendingApp = null;
         rollDayIfNeeded();
         state.closedToday += 1;
         saveState();
@@ -1120,11 +1322,7 @@
       btnLockExit.addEventListener('click', () => showScreen('launcher'));
 
       // Launcher buttons
-      launcherDistract.addEventListener('click', () => {
-        if (isLocked()) showScreen('lock');
-        else openVoid();
-      });
-      document.getElementById('btn-open-void').addEventListener('click', openVoid);
+      document.getElementById('btn-open-void').addEventListener('click', () => openVoid(null));
       document.getElementById('btn-open-lock').addEventListener('click', () => {
         if (isLocked()) showScreen('lock');
         else openSettings();
@@ -1152,6 +1350,144 @@
         btn.textContent = val ? 'ON' : 'OFF';
       }
 
+      const settingsAppList = document.getElementById('settings-app-list');
+      const selectAppPreset = document.getElementById('select-app-preset');
+      const inputAppName = document.getElementById('input-app-name');
+      const inputAppUrl = document.getElementById('input-app-url');
+      const toggleNewGuarded = document.getElementById('toggle-new-guarded');
+      let newAppGuarded = false;
+
+      APP_PRESETS.forEach((preset, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = preset.name + ' (' + preset.url + ')';
+        selectAppPreset.appendChild(opt);
+      });
+
+      selectAppPreset.addEventListener('change', () => {
+        if (selectAppPreset.value === '') return;
+        const preset = APP_PRESETS[Number(selectAppPreset.value)];
+        if (!preset) return;
+        inputAppName.value = preset.name;
+        inputAppUrl.value = preset.url;
+        newAppGuarded = Boolean(preset.guarded);
+        setToggle(toggleNewGuarded, newAppGuarded);
+      });
+
+      toggleNewGuarded.addEventListener('click', () => {
+        newAppGuarded = !newAppGuarded;
+        setToggle(toggleNewGuarded, newAppGuarded);
+      });
+
+      function renderSettingsApps() {
+        settingsAppList.textContent = '';
+        state.apps.forEach((app, idx) => {
+          const row = document.createElement('div');
+          row.className = 'app-row';
+
+          const meta = document.createElement('div');
+          meta.className = 'app-row-meta';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'app-row-name';
+          nameEl.textContent = app.name;
+          const urlEl = document.createElement('span');
+          urlEl.className = 'app-row-url';
+          urlEl.textContent = app.url;
+          meta.appendChild(nameEl);
+          meta.appendChild(urlEl);
+
+          const actions = document.createElement('div');
+          actions.className = 'app-row-actions';
+
+          const btnUp = document.createElement('button');
+          btnUp.type = 'button';
+          btnUp.className = 'mini-btn cold-mono';
+          btnUp.textContent = '↑';
+          btnUp.disabled = idx === 0;
+          btnUp.addEventListener('click', () => {
+            if (idx === 0) return;
+            const tmp = state.apps[idx - 1];
+            state.apps[idx - 1] = state.apps[idx];
+            state.apps[idx] = tmp;
+            saveState();
+            renderLauncher();
+            renderSettingsApps();
+          });
+
+          const btnDown = document.createElement('button');
+          btnDown.type = 'button';
+          btnDown.className = 'mini-btn cold-mono';
+          btnDown.textContent = '↓';
+          btnDown.disabled = idx === state.apps.length - 1;
+          btnDown.addEventListener('click', () => {
+            if (idx >= state.apps.length - 1) return;
+            const tmp = state.apps[idx + 1];
+            state.apps[idx + 1] = state.apps[idx];
+            state.apps[idx] = tmp;
+            saveState();
+            renderLauncher();
+            renderSettingsApps();
+          });
+
+          const btnGuard = document.createElement('button');
+          btnGuard.type = 'button';
+          btnGuard.className = 'mini-btn cold-mono' + (app.guarded ? ' on' : '');
+          btnGuard.textContent = app.guarded ? 'GUARD' : 'OPEN';
+          btnGuard.addEventListener('click', () => {
+            state.apps[idx].guarded = !state.apps[idx].guarded;
+            saveState();
+            renderLauncher();
+            renderSettingsApps();
+          });
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'mini-btn cold-mono';
+          btnDel.textContent = '×';
+          btnDel.addEventListener('click', () => {
+            state.apps.splice(idx, 1);
+            saveState();
+            renderLauncher();
+            renderSettingsApps();
+          });
+
+          actions.appendChild(btnUp);
+          actions.appendChild(btnDown);
+          actions.appendChild(btnGuard);
+          actions.appendChild(btnDel);
+
+          row.appendChild(meta);
+          row.appendChild(actions);
+          settingsAppList.appendChild(row);
+        });
+      }
+
+      document.getElementById('btn-add-app').addEventListener('click', () => {
+        const name = inputAppName.value.trim();
+        const url = inputAppUrl.value.trim();
+        if (!name || !isSafeUrl(url)) {
+          inputAppUrl.style.borderColor = '#DCE3E8';
+          setTimeout(() => { inputAppUrl.style.borderColor = ''; }, 900);
+          return;
+        }
+        state.apps.push({ name, url, guarded: Boolean(newAppGuarded) });
+        saveState();
+        renderLauncher();
+        renderSettingsApps();
+        inputAppName.value = '';
+        inputAppUrl.value = '';
+        selectAppPreset.value = '';
+        newAppGuarded = false;
+        setToggle(toggleNewGuarded, false);
+      });
+
+      document.getElementById('btn-reset-apps').addEventListener('click', () => {
+        state.apps = cloneDefaultApps();
+        saveState();
+        renderLauncher();
+        renderSettingsApps();
+      });
+
       function openSettings() {
         rollDayIfNeeded();
         inputBirth.value = state.birthDate;
@@ -1162,10 +1498,12 @@
         setToggle(toggleStartVoid, state.startOnVoid);
         setToggle(toggleFlash, state.flashCuts);
         setToggle(toggleGrain, state.grain);
+        setToggle(toggleNewGuarded, newAppGuarded);
         inputPrompts.value = state.prompts.join('\n');
         statClosed.textContent = state.closedToday;
         statFolded.textContent = state.foldedToday;
         statLock.textContent = isLocked() ? formatHMS(state.lockUntil - Date.now()) : 'None';
+        renderSettingsApps();
         showScreen('settings');
       }
 
@@ -1218,6 +1556,8 @@
       });
 
       // Initial route
+      renderLauncher();
+      updateClocks();
       if (isLocked()) {
         showScreen('lock');
       } else if (state.startOnVoid) {
